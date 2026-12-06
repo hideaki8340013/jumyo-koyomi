@@ -276,7 +276,7 @@ let st={birth:'',sex:'m',mode:'rem',own:90,ms:[],items:DEF(),lang:''}, view='w',
 try{const s=JSON.parse(localStorage.getItem('jumyo')||'null');if(s)st=Object.assign(st,s)}catch(e){}
 if(!Array.isArray(st.items))st.items=DEF();
 if(!st.birth){st.birth='1970-05-05';sample=true}
-if(!T[st.lang])st.lang=(navigator.language||'ja').toLowerCase().startsWith('ja')?'ja':'en';
+{let l0='';try{l0=localStorage.getItem('jumyoLang')||''}catch(e){}if(T[l0])st.lang=l0;if(!T[st.lang])st.lang='ja';}
 const L_=()=>T[st.lang];
 const t=k=>L_()[k];
 const save=()=>{try{localStorage.setItem('jumyo',JSON.stringify(st))}catch(e){}};
@@ -331,7 +331,7 @@ function applyLang(){const D=L_();document.documentElement.lang=st.lang;document
   $('calLead').textContent=view==='w'?D.leadW:D.leadM;
   const u=$('itU');if(u.value==='回'||u.value==='times')u.value=D.unit;
   document.querySelectorAll('#lang .btn').forEach(x=>x.classList.toggle('on',x.dataset.l===st.lang))}
-document.querySelectorAll('#lang .btn').forEach(b=>b.addEventListener('click',()=>{st.lang=b.dataset.l;if(!sample)save();render()}));
+document.querySelectorAll('#lang .btn').forEach(b=>b.addEventListener('click',()=>{st.lang=b.dataset.l;try{localStorage.setItem('jumyoLang',st.lang)}catch(e){}if(!sample)save();render()}));
 const sealT=o=>{$('sealTip').hidden=!o;$('seal').setAttribute('aria-expanded',o)};
 $('seal').addEventListener('click',e=>{e.stopPropagation();sealT($('sealTip').hidden)});
 document.addEventListener('click',e=>{if(!e.target.closest('#sealTip'))sealT(false)});
