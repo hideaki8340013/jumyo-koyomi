@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寿命の暦</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#27231e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 静かで品のある、墨書きの暦。煽らず、残りの時間をいとおしむ
+   IDEA: 和紙に刷られた「一生の暦」— 一マス一週の升目帳と、朱の落款
+   PICTURE: 一生を四季(青春・朱夏・白秋・玄冬)で染め分けた墨の帯と、大きな百分率
+   COLOUR/TYPE: 生成り地・墨・朱一点。夜は墨地に生成り文字。しっぽり明朝+Zen角ゴシック
+   LAYOUT: 帯→升目暦→残り回数→節目→設定。スマホでは一列 */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe8db,#1c1a17);--paper:light-dark(#f6f1e7,#25221e);--ink:light-dark(#27231e,#ebe3d3);
+--sub:light-dark(#6e6557,#a99f8e);--line:light-dark(#d2c8b6,#433d35);--shu:light-dark(#b23f2a,#d8664c);
+--s1:light-dark(#5d8274,#6f9a8a);--s2:light-dark(#b23f2a,#c9583f);--s3:light-dark(#b9ad97,#8d8371);--s4:light-dark(#3b3631,#5a534a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1000px;margin:0 auto}
+h1,h2,.num{font-family:"Shippori Mincho",serif;font-weight:800;line-height:1.1;margin:0}
+h2{font-size:clamp(24px,4vw,32px);margin-bottom:6px}.lead{color:var(--sub);margin:0 0 18px;font-size:15px}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--ink);background:transparent;border-radius:4px;cursor:pointer}
+.btn.on{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.seal{width:44px;height:44px;flex:none;border:2px solid var(--shu);color:var(--shu);display:grid;place-items:center;font:800 13px/1.05 "Shippori Mincho",serif;text-align:center;border-radius:3px;transform:rotate(-4deg)}
+h1{font-size:clamp(32px,6vw,48px)}
+.hero{display:grid;gap:18px;margin-top:18px}
+.pct{font-size:clamp(64px,16vw,128px);letter-spacing:-.02em}.pct small{font-size:.35em;margin-left:4px}
+.pctline{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.pctline p{margin:0;color:var(--sub)}
+.bar{position:relative;height:46px;display:flex;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%}
+.veil{position:absolute;top:0;bottom:0;right:0;background:var(--bg);opacity:.72}
+.now{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--shu);border-radius:2px}
+.now::after{content:"";position:absolute;left:-5px;top:-6px;width:13px;height:13px;border-radius:50%;background:var(--shu)}
+.seasons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;color:var(--sub)}
+.seasons b{font-family:"Shippori Mincho",serif;color:var(--ink);font-size:15px;margin-right:4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:12px 10px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0}
+.stats span{display:block;font-size:13px;color:var(--sub)}.stats .num{font-size:clamp(20px,3.4vw,28px);white-space:nowrap}
+.sample{font-size:13px;color:var(--shu);margin:0}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}.seasons{font-size:12px}}
+</style>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>寿命の暦</h1><div class="seal">一期<br>一会</div></div>
+  <div class="hero">
+    <div class="pctline"><div class="num pct" id="pct">0<small>%</small></div><p id="pctTxt">人生の歩み</p></div>
+    <div class="bar" id="bar"></div>
+    <div class="seasons"><div><b>青春</b>〜25歳</div><div><b>朱夏</b>〜50歳</div><div><b>白秋</b>〜75歳</div><div><b>玄冬</b>75歳〜</div></div>
+    <div class="stats">
+      <div><span>今の年齢</span><b class="num" id="sAge">–</b></div>
+      <div><span>推定寿命</span><b class="num" id="sLife">–</b></div>
+      <div><span>生きてきた日</span><b class="num" id="sLived">–</b></div>
+      <div><span>残りの日</span><b class="num" id="sLeft">–</b></div>
+    </div>
+    <p class="sample" id="sampleNote" hidden>いま表示しているのは見本の値です。下の「設定」で生年月日と性別を入れてください。</p>
+  </div>
+</div></header>
+
+<style>
+.cal{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.fig{position:relative}.fig canvas{display:block;width:100%;cursor:pointer;touch-action:manipulation}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:5px;border:1px solid var(--ink)}
+.tip{margin-top:10px;min-height:1.7em;font-family:"Shippori Mincho",serif;font-weight:700}
+</style>
+<section class="band cal"><div class="wrap">
+  <h2>一生の升目</h2>
+  <p class="lead" id="calLead">一行が一年。塗られたマスが過ぎた時間、朱のマスが今です。マスを押すと、その頃の日付が出ます。</p>
+  <div class="tabs"><button class="btn on" data-v="w">週の升目</button><button class="btn" data-v="m">月の升目</button></div>
+  <div class="fig"><canvas id="cv"></canvas></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>過ぎた</span><span><i style="background:var(--shu);border-color:var(--shu)"></i>今</span><span><i></i>これから</span><span><i style="border-radius:50%;border:2px solid var(--shu)"></i>節目</span></div>
+  <div class="tip" id="tip"></div>
+</div></section>
+
+<style>
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.counts>div{position:relative}
+.counts .del{position:absolute;top:0;right:0;min-width:40px;min-height:40px;border:0;background:none;color:var(--sub);font-size:16px;cursor:pointer;opacity:.6}
+.addbox{margin-top:16px;border:1px solid var(--line);border-radius:4px;padding:4px 14px 14px;background:var(--paper)}
+.addbox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:"Shippori Mincho",serif;font-weight:700}
+.addbox .row{margin-top:6px}.addbox .short input{width:4.2em}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}.foot .close{margin-left:auto}
+.addbox summary .cur{font:400 13px "Zen Kaku Gothic New",sans-serif;color:var(--sub);margin-left:10px}
+.addbox[open] summary .cur{display:none}
+.reset{background:none;border:0;color:var(--sub);text-decoration:underline;cursor:pointer;min-height:44px;font-size:14px;padding:0}
+.counts div{background:var(--bg);padding:16px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.counts .k{grid-row:span 2;width:38px;height:38px;border:1.5px solid var(--shu);color:var(--shu);display:grid;place-items:center;font:800 18px "Shippori Mincho",serif;border-radius:3px}
+.counts span{font-size:13px;color:var(--sub)}.counts .num{font-size:clamp(22px,3.6vw,30px);white-space:nowrap}
+.counts .num small{font-size:.5em;margin-left:2px}
+@media(max-width:760px){.counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>あと、何回</h2>
+  <p class="lead">推定寿命までに巡ってくる回数です。数字は目安ですが、一回ずつを大切に。</p>
+  <div class="counts" id="counts"></div>
+  <details class="addbox" id="addbox">
+    <summary>+ 自分の「あと何回」を追加する</summary>
+    <form class="row" id="itForm">
+      <label class="field short">印(1字)<input type="text" id="itK" maxlength="1" placeholder="旅" required></label>
+      <label class="field" style="flex:1 1 160px">名前<input type="text" id="itT" maxlength="20" placeholder="例:家族旅行" required></label>
+      <label class="field">巡り方<select id="itF">
+        <option value="date">毎年、決まった日</option>
+        <option value="y">1年に○回</option>
+        <option value="m">1か月に○回</option>
+        <option value="w">1週間に○回</option>
+        <option value="d">1日に○回</option></select></label>
+      <label class="field short" id="itNW" hidden>回数<input type="number" id="itN" min="0.1" step="0.1" value="1"></label>
+      <label class="field short" id="itMW">月<input type="number" id="itM" min="1" max="12" value="1"></label>
+      <label class="field short" id="itDW">日<input type="number" id="itD" min="1" max="31" value="1"></label>
+      <label class="field short">単位<input type="text" id="itU" maxlength="3" value="回"></label>
+      <button class="btn on" type="submit">追加</button>
+    </form>
+    <div class="foot"><button class="reset" id="itReset" type="button">はじめの8項目に戻す</button><button class="btn close" type="button">閉じる</button></div>
+  </details>
+</div></section>
+
+<style>
+.ms{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:grid;gap:4px;font-size:13px;color:var(--sub)}
+.field input,.field select{min-height:44px;padding:0 10px;border:1px solid var(--line);background:var(--bg);border-radius:4px}
+.mslist{list-style:none;margin:16px 0 0;padding:0}
+.mslist li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mslist .d{font-family:"Shippori Mincho",serif;font-weight:700;white-space:nowrap}
+.mslist .age{color:var(--sub);font-size:13px;white-space:nowrap}
+.x{min-height:44px;min-width:44px;border:0;background:none;color:var(--sub);cursor:pointer;font-size:20px}
+.empty{color:var(--sub);font-size:14px;margin:14px 0 0}
+</style>
+<section class="band ms"><div class="wrap">
+  <h2>人生の節目</h2>
+  <p class="lead">入学、結婚、独立、これからの目標など。升目の上に朱の丸で記されます。</p>
+  <details class="addbox" id="msBox">
+  <summary>+ 節目を記す</summary>
+  <form class="row" id="msForm">
+    <label class="field">日付<input type="date" id="msDate" required></label>
+    <label class="field" style="flex:1 1 180px">出来事<input type="text" id="msName" maxlength="30" placeholder="例:店を開く" required></label>
+    <button class="btn on" type="submit">記す</button>
+  </form>
+  <div class="foot"><button class="btn close" type="button">閉じる</button></div>
+  </details>
+  <ul class="mslist" id="msList"></ul>
+</div></section>
+
+<style>
+.set .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.seg{display:flex}.seg .btn{flex:1;border-radius:0}.seg .btn:first-child{border-radius:4px 0 0 4px}.seg .btn:last-child{border-radius:0 4px 4px 0;border-left:0}
+.note{font-size:13px;color:var(--sub);margin:14px 0 0}
+@media(max-width:600px){.set .grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band set"><div class="wrap">
+  <h2>設定</h2>
+  <p class="lead">入力した内容はこの端末のブラウザにだけ保存されます。</p>
+  <details class="addbox" id="setBox">
+  <summary>設定を開く<span class="cur" id="setSum"></span></summary>
+  <div class="grid">
+    <label class="field">生年月日<input type="date" id="birth"></label>
+    <div class="field">性別<div class="seg" id="sex"><button class="btn on" data-s="m" type="button">男性</button><button class="btn" data-s="f" type="button">女性</button></div></div>
+    <label class="field">寿命の決め方<select id="mode">
+      <option value="rem">今の年齢の平均余命から(おすすめ)</option>
+      <option value="avg">平均寿命(0歳時点)</option>
+      <option value="own">自分で決める</option></select></label>
+    <label class="field" id="ownWrap" hidden>目標の年齢<input type="number" id="own" min="1" max="130" value="90"></label>
+  </div>
+  <p class="note">寿命の元データは厚生労働省「令和7(2025)年簡易生命表」。平均寿命は男性81.35年・女性87.33年。「平均余命から」は、今の年齢まで生きてきた人があと平均何年生きるかを使うため、年齢が上がるほど平均寿命より長めに出ます。</p>
+  <div class="foot"><button class="btn close" type="button">閉じる</button></div>
+  </details>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DAY=864e5, YR=365.2425*DAY;
+const AGES=[0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90];
+const EX={m:[81.35,76.57,71.60,66.63,61.72,56.85,51.98,47.12,42.29,37.52,32.82,28.26,23.86,19.68,15.78,12.24,9.10,6.44,4.38],
+          f:[87.33,82.54,77.56,72.60,67.67,62.77,57.85,52.94,48.05,43.20,38.41,33.70,29.07,24.52,20.10,15.88,11.95,8.47,5.66]};
+const DEF=()=>[{id:'a',k:'正',t:'お正月',f:'date',md:'1-1'},{id:'b',k:'桜',t:'桜の春',f:'date',md:'4-5'},
+  {id:'c',k:'夏',t:'夏',f:'date',md:'8-1'},{id:'d',k:'紅',t:'紅葉の秋',f:'date',md:'11-15'},
+  {id:'e',k:'誕',t:'誕生日',f:'date',md:'bday'},{id:'f',k:'週',t:'週末',f:'w',n:1},
+  {id:'g',k:'月',t:'満月',f:'y',n:12.37},{id:'h',k:'食',t:'ごはん(1日3食)',f:'d',n:3,u:'食'}];
+let st={birth:'',sex:'m',mode:'rem',own:90,ms:[],items:DEF()}, view='w', sample=false;
+try{const s=JSON.parse(localStorage.getItem('jumyo')||'null');if(s)st=Object.assign(st,s)}catch(e){}
+if(!Array.isArray(st.items))st.items=DEF();
+if(!st.birth){st.birth='1970-05-05';sample=true}
+const save=()=>{try{localStorage.setItem('jumyo',JSON.stringify(st))}catch(e){}};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+const n=x=>Math.max(0,Math.floor(x)).toLocaleString('ja-JP');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function remain(sex,a){const e=EX[sex];if(a>=90)return Math.max(1,e[18]-(a-90)*.3);
+  const i=Math.floor(a/5),t=(a-AGES[i])/5;return e[i]+(e[i+1]-e[i])*t}
+function calc(){
+  const b=pd(st.birth),now=new Date(),age=(now-b)/YR;
+  let L=st.mode==='avg'?EX[st.sex][0]:st.mode==='own'?Number(st.own)||90:age+remain(st.sex,Math.max(0,age));
+  if(L<=age)L=age+remain(st.sex,age);
+  return{b,now,age,L,end:new Date(b.getTime()+L*YR)};
+}
+function countMD(from,to,m,d){let c=0;for(let y=from.getFullYear();y<=to.getFullYear();y++){const t=new Date(y,m,d);if(t>from&&t<=to)c++}return c}
+function render(){
+  const c=calc(),p=Math.min(100,c.age/c.L*100);
+  $('pct').innerHTML=p.toFixed(1)+'<small>%</small>';
+  $('pctTxt').textContent=`推定寿命 ${c.L.toFixed(1)}歳までの道のりのうち、ここまで歩いてきた割合`;
+  const seg=[[0,25,'--s1'],[25,50,'--s2'],[50,75,'--s3'],[75,c.L,'--s4']].filter(s=>s[0]<c.L);
+  $('bar').innerHTML=seg.map(s=>`<i style="width:${(Math.min(s[1],c.L)-s[0])/c.L*100}%;background:var(${s[2]})"></i>`).join('')+
+    `<div class="veil" style="left:${p}%"></div><div class="now" style="left:calc(${p}% - 1px)"></div>`;
+  $('sAge').textContent=Math.floor(c.age)+'歳';
+  $('sLife').textContent=c.L.toFixed(1)+'歳';
+  $('sLived').textContent=n((c.now-c.b)/DAY)+'日';
+  $('sLeft').textContent=n((c.end-c.now)/DAY)+'日';
+  $('sampleNote').hidden=!sample;
+  const days=(c.end-c.now)/DAY;
+  const PER={y:365.2425,m:30.44,w:7,d:1};
+  const cnt=i=>{if(i.f==='date'){const[m,d]=i.md==='bday'?[c.b.getMonth()+1,c.b.getDate()]:i.md.split('-').map(Number);return countMD(c.now,c.end,m-1,d)}
+    return days/PER[i.f]*(Number(i.n)||0)};
+  $('counts').innerHTML=st.items.length?st.items.map(i=>`<div><b class="k">${esc(i.k)}</b><span>${esc(i.t)}</span><b class="num">${n(cnt(i))}<small>${esc(i.u||'回')}</small></b><button class="del" data-id="${esc(i.id)}" aria-label="${esc(i.t)}を削除">×</button></div>`).join('')
+    :'<div style="grid-column:1/-1"><span>項目がありません。下から追加してください。</span></div>';
+  const ms=[...st.ms].sort((a,b)=>a.d<b.d?-1:1);
+  $('msList').innerHTML=ms.length?ms.map(m=>{const a=Math.floor((pd(m.d)-c.b)/YR);
+    return `<li><span class="d">${esc(fmt(pd(m.d)))}</span><span>${esc(m.t)} <span class="age">${a}歳</span></span><button class="x" data-id="${esc(m.id)}" aria-label="削除">×</button></li>`}).join('')
+    :'<li class="empty" style="border:0">まだ節目はありません。上の欄から記してください。</li>';
+  $('setSum').textContent=`${fmt(c.b)}生・${st.sex==='m'?'男性':'女性'}・${{rem:'平均余命から',avg:'平均寿命',own:'目標'+st.own+'歳'}[st.mode]}`;
+  $('birth').value=st.birth;$('mode').value=st.mode;$('own').value=st.own;$('ownWrap').hidden=st.mode!=='own';
+  document.querySelectorAll('#sex .btn').forEach(x=>x.classList.toggle('on',x.dataset.s===st.sex));
+  draw();
+}
+// 升目の各マスの開始日
+// 週:1行=1年(52マス) / 月:1行=5年(60マス)
+const cellStart=(b,r,k)=>view==='w'?new Date(b.getFullYear()+r,b.getMonth(),b.getDate()+k*7):new Date(b.getFullYear(),b.getMonth()+r*60+k,b.getDate());
+const cellEnd=(b,r,k)=>view==='w'?(k===51?new Date(b.getFullYear()+r+1,b.getMonth(),b.getDate()):cellStart(b,r,k+1)):cellStart(b,r,k+1);
+let geo=null;
+function draw(){
+  const cv=$('cv'),W=cv.parentElement.clientWidth;if(!W)return;
+  const ypr=view==='w'?1:5,c=calc(),cols=view==='w'?52:60,rows=Math.ceil(c.L/ypr),lab=W<520?24:32;
+  const cell=(W-lab)/cols,gap=cell>7?1.5:1,H=Math.ceil(rows*cell+4);
+  const dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.body),col=v=>cs.getPropertyValue(v).trim();
+  const ink=col('--ink'),shu=col('--shu'),line=col('--line'),sub=col('--sub');
+  const msD=st.ms.map(m=>pd(m.d));
+  g.font=`${W<520?10:11}px "Zen Kaku Gothic New",sans-serif`;g.textBaseline='middle';
+  for(let r=0;r<rows;r++){
+    if((r*ypr)%10===0){g.fillStyle=sub;g.fillText(r*ypr+'歳',0,r*cell+cell/2+2)}
+    for(let k=0;k<cols;k++){
+      const s=cellStart(c.b,r,k),e=cellEnd(c.b,r,k);if(s>=c.end)continue;
+      const x=lab+k*cell,y=r*cell+2,w=cell-gap;
+      if(e<=c.now){g.fillStyle=ink;g.fillRect(x,y,w,w)}
+      else if(s<=c.now){g.fillStyle=shu;g.fillRect(x-.5,y-.5,w+1,w+1)}
+      else{g.strokeStyle=line;g.lineWidth=1;g.strokeRect(x+.5,y+.5,Math.max(0,w-1),Math.max(0,w-1))}
+      if(msD.some(d=>d>=s&&d<e)){g.strokeStyle=shu;g.lineWidth=2;g.beginPath();g.arc(x+w/2,y+w/2,Math.max(w*.9,4),0,7);g.stroke()}
+    }
+  }
+  geo={lab,cell,cols,rows,b:c.b,end:c.end};
+}
+const ro=new ResizeObserver(draw);ro.observe($('cv').parentElement);
+$('cv').addEventListener('click',ev=>{if(!geo)return;const R=ev.target.getBoundingClientRect();
+  const k=Math.floor((ev.clientX-R.left-geo.lab)/geo.cell),r=Math.floor((ev.clientY-R.top-2)/geo.cell);
+  if(k<0||k>=geo.cols||r<0||r>=geo.rows){$('tip').textContent='';return}
+  const s=cellStart(geo.b,r,k);if(s>=geo.end){$('tip').textContent='';return}
+  const hit=st.ms.filter(m=>{const d=pd(m.d);return d>=s&&d<cellEnd(geo.b,r,k)}).map(m=>'・'+m.t).join('');
+  const mi=r*60+k;
+  $('tip').textContent=view==='w'?`${r}歳の第${k+1}週(${fmt(s)}〜)${hit}`:`${Math.floor(mi/12)}歳の${mi%12+1}か月目(${s.getFullYear()}年${s.getMonth()+1}月)${hit}`});
+document.querySelectorAll('.tabs .btn').forEach(bt=>bt.addEventListener('click',()=>{view=bt.dataset.v;
+  document.querySelectorAll('.tabs .btn').forEach(x=>x.classList.toggle('on',x===bt));$('tip').textContent='';
+  $('calLead').textContent=view==='w'?'一行が一年(52週)。塗られたマスが過ぎた時間、朱のマスが今です。マスを押すと、その頃の日付が出ます。':'一行が五年(60か月)。塗られたマスが過ぎた月、朱のマスが今月です。マスを押すと、その頃の日付が出ます。';draw()}));
+$('birth').addEventListener('change',e=>{if(!e.target.value)return;st.birth=e.target.value;sample=false;save();render()});
+document.querySelectorAll('#sex .btn').forEach(bt=>bt.addEventListener('click',()=>{st.sex=bt.dataset.s;if(!sample)save();render()}));
+$('mode').addEventListener('change',e=>{st.mode=e.target.value;if(!sample)save();render()});
+$('own').addEventListener('input',e=>{const v=Number(e.target.value);if(v>0&&v<=130){st.own=v;if(!sample)save();render()}});
+$('msForm').addEventListener('submit',e=>{e.preventDefault();const d=$('msDate').value,t=$('msName').value.trim();if(!d||!t)return;
+  st.ms.push({id:Date.now().toString(36),d,t});$('msName').value='';if(!sample)save();render()});
+$('msList').addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;st.ms=st.ms.filter(m=>m.id!==id);if(!sample)save();render()});
+document.querySelectorAll('.close').forEach(b=>b.addEventListener('click',()=>{const d=b.closest('details');d.open=false;d.querySelector('summary').scrollIntoView({block:'nearest'})}));
+if(sample)$('setBox').open=true;
+const syncF=()=>{const d=$('itF').value==='date';$('itNW').hidden=d;$('itMW').hidden=!d;$('itDW').hidden=!d};
+$('itF').addEventListener('change',syncF);syncF();
+$('itForm').addEventListener('submit',e=>{e.preventDefault();const k=$('itK').value.trim(),t=$('itT').value.trim();if(!k||!t)return;
+  const f=$('itF').value,it={id:Date.now().toString(36),k,t,f,u:$('itU').value.trim()||'回'};
+  if(f==='date'){const m=Math.min(12,Math.max(1,parseInt($('itM').value)||1)),d=Math.min(31,Math.max(1,parseInt($('itD').value)||1));it.md=m+'-'+d}
+  else it.n=Math.max(0,Number($('itN').value)||1);
+  st.items.push(it);$('itK').value='';$('itT').value='';if(!sample)save();render()});
+$('counts').addEventListener('click',e=>{const id=e.target.classList.contains('del')&&e.target.dataset.id;if(!id)return;
+  st.items=st.items.filter(i=>i.id!==id);if(!sample)save();render()});
+$('itReset').addEventListener('click',()=>{st.items=DEF();if(!sample)save();render()});
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+render();
+setInterval(render,60000);
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
