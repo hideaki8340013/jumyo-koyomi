@@ -62,6 +62,17 @@ h1{font-size:clamp(32px,6vw,48px)}
 .stats div{padding:12px 10px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0}
 .stats span{display:block;font-size:13px;color:var(--sub)}.stats .num{font-size:clamp(20px,3.4vw,28px);white-space:nowrap}
 .sample{font-size:13px;color:var(--shu);margin:0}
+.homecards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.hc{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.hch{font-size:22px;margin-bottom:10px}.hcl{margin:-4px 0 10px;font-size:13px;color:var(--sub)}
+.next{list-style:none;margin:0;padding:0}.next li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.next li:last-child{border-bottom:0}.next b{font:800 24px "Shippori Mincho",serif;white-space:nowrap;color:var(--shu)}.next b small{font-size:.55em;color:var(--sub);margin-left:2px}
+.dyf textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;resize:vertical}
+.dyrow{display:flex;align-items:center;gap:10px;margin-top:8px}.dycnt{font-size:12px;color:var(--sub)}.dysaved{flex:1;font-size:13px;color:var(--shu)}
+.dylog{margin-top:12px}.dylog summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--sub)}
+.dylog ul{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}.dylog li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.dylog li span{display:block;font-size:12px;color:var(--sub)}
+@media(max-width:700px){.homecards{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}.seasons{font-size:12px}}
 </style>
 <header class="band view" data-v="home"><div class="wrap">
@@ -79,6 +90,21 @@ h1{font-size:clamp(32px,6vw,48px)}
     </div>
     <p class="sample" id="sampleNote" data-t="sample" hidden>いま表示しているのは見本の値です。画面下の「設定」で生年月日と性別を入れてください。</p>
   </div>
+  <div class="homecards">
+    <div class="hc">
+      <h2 class="hch" data-t="nextH">次の楽しみまで</h2>
+      <ul class="next" id="next"></ul>
+    </div>
+    <div class="hc">
+      <h2 class="hch" data-t="dyH">今日の一行</h2>
+      <p class="hcl" id="dyLead"></p>
+      <form id="dyForm" class="dyf">
+        <textarea id="dyText" maxlength="140" rows="3" data-tp="dyPh" placeholder="今日のことを一言"></textarea>
+        <div class="dyrow"><span class="dycnt" id="dyCnt">0/140</span><span class="dysaved" id="dySaved" aria-live="polite"></span><button class="btn on" type="submit" data-t="dySave">記す</button></div>
+      </form>
+      <details class="dylog"><summary data-t="dyLog">これまでの一行</summary><ul id="dyList"></ul></details>
+    </div>
+  </div>
 </div></header>
 
 <style>
@@ -94,7 +120,7 @@ h1{font-size:clamp(32px,6vw,48px)}
   <p class="lead" id="calLead">一行が一年。塗られたマスが過ぎた時間、朱のマスが今です。マスを押すと、その頃の日付が出ます。</p>
   <div class="tabs"><button class="btn on" data-v="w" data-t="tabW">週の升目</button><button class="btn" data-v="m" data-t="tabM">月の升目</button></div>
   <div class="fig"><canvas id="cv"></canvas></div>
-  <div class="legend"><span><i style="background:var(--ink)"></i><span data-t="lgPast">過ぎた</span></span><span><i style="background:var(--shu);border-color:var(--shu)"></i><span data-t="lgNow">今</span></span><span><i></i><span data-t="lgFut">これから</span></span><span><i style="border-radius:50%;border:2px solid var(--shu)"></i><span data-t="lgMs">節目</span></span></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i><span data-t="lgPast">過ぎた</span></span><span><i style="background:var(--shu);border-color:var(--shu)"></i><span data-t="lgNow">今</span></span><span><i></i><span data-t="lgFut">これから</span></span><span><i style="border-radius:50%;border:2px solid var(--shu)"></i><span data-t="lgMs">節目</span></span><span><i style="background:var(--ink);box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 6px var(--bg)"></i><span data-t="lgDy">一行あり</span></span></div>
   <div class="tip" id="tip"></div>
 </div></section>
 
@@ -192,6 +218,17 @@ h1{font-size:clamp(32px,6vw,48px)}
   <p class="note" data-t="note">寿命の元データは厚生労働省「令和7(2025)年簡易生命表」。平均寿命は男性81.35年・女性87.33年。「平均余命から」は、今の年齢まで生きてきた人があと平均何年生きるかを使うため、年齢が上がるほど平均寿命より長めに出ます。</p>
   <div class="foot"><button class="btn close" type="button" data-t="close">閉じる</button></div>
   </details>
+  <details class="addbox" id="bkBox">
+    <summary data-t="bkSum">バックアップ(保存と読み込み)</summary>
+    <p class="note" data-t="bkLead">設定・あと何回・節目・今日の一行を、1つのファイルに保存できます。機種変更や入れ直しのときは、そのファイルを読み込むと元に戻ります。</p>
+    <div class="row" style="margin-top:12px"><button class="btn on" type="button" id="bkSave" data-t="bkSave">ファイルに保存</button><button class="btn" type="button" id="bkCopy" data-t="bkCopy">文字でコピー</button></div>
+    <p class="note" id="bkMsg" aria-live="polite"></p>
+    <div class="row" style="margin-top:6px"><label class="btn" style="display:inline-flex;align-items:center"><span data-t="bkLoad">ファイルを読み込む</span><input type="file" id="bkFile" accept=".json,application/json" style="display:none"></label></div>
+    <label class="field" style="margin-top:12px"><span data-t="bkPasteL">または、コピーした文字を貼り付けて読み込む</span><textarea id="bkText" rows="3" style="font:13px monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px"></textarea></label>
+    <div class="row" style="margin-top:8px"><button class="btn" type="button" id="bkPaste" data-t="bkPaste">貼り付けた文字を読み込む</button></div>
+    <div id="bkAsk" hidden style="margin-top:12px;padding:12px;border:1px solid var(--shu);border-radius:4px"><p style="margin:0 0 10px" id="bkAskT"></p><div class="row"><button class="btn on" type="button" id="bkYes" data-t="bkYes">上書きする</button><button class="btn" type="button" id="bkNo" data-t="bkNo">やめる</button></div></div>
+    <div class="foot"><button class="btn close" type="button" data-t="close">閉じる</button></div>
+  </details>
 </div></section>
 
 <style>
@@ -218,7 +255,7 @@ const AGES=[0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90];
 const EX={m:[81.35,76.57,71.60,66.63,61.72,56.85,51.98,47.12,42.29,37.52,32.82,28.26,23.86,19.68,15.78,12.24,9.10,6.44,4.38],
           f:[87.33,82.54,77.56,72.60,67.67,62.77,57.85,52.94,48.05,43.20,38.41,33.70,29.07,24.52,20.10,15.88,11.95,8.47,5.66]};
 const T={ja:{
-sealTip:'一期一会(いちごいちえ):この時間は一生に一度きり。だから今を大切に。茶道から来た言葉です。',title:'寿命の暦',sAgeL:'今の年齢',sLifeL:'推定寿命',sLivedL:'生きてきた日',sLeftL:'残りの日',
+nextH:'次の楽しみまで',nextNone:'「あと何回」の毎年の日や、これからの節目を登録すると、ここに出ます。',until:(n,d)=>`${n}まで`,inDays:d=>d===0?'今日':`あと${d}`,dayU:d=>d===0?'':'日',dyH:'今日の一行',dyPh:'今日のことを一言',dySave:'記す',dyLog:'これまでの一行',dyLead:(d,n)=>`${d}・これまで${n}日分`,dySaved:'記しました。升目に印が付きます',dyNone:'まだありません',bkSum:'バックアップ(保存と読み込み)',bkLead:'設定・あと何回・節目・今日の一行を、1つのファイルに保存できます。機種変更や入れ直しのときは、そのファイルを読み込むと元に戻ります。',bkSave:'ファイルに保存',bkCopy:'文字でコピー',bkLoad:'ファイルを読み込む',bkPasteL:'または、コピーした文字を貼り付けて読み込む',bkPaste:'貼り付けた文字を読み込む',bkYes:'上書きする',bkNo:'やめる',bkSaved:'保存しました。ダウンロードフォルダを確認してください。保存されない場合は「文字でコピー」を使ってください。',bkCopied:'コピーしました。メモ帳やメールに貼り付けて保管してください。',bkCopyFail:'コピーできませんでした。下の欄に出した文字を長押しでコピーしてください。',bkBad:'読み込めませんでした。寿命の暦のバックアップか確かめてください。',bkAsk:(d,n)=>`${d}に保存したバックアップです(一行 ${n}日分)。今の内容を上書きしますか?`,bkDone:'読み込みました。',lgDy:'一行あり',sealTip:'一期一会(いちごいちえ):この時間は一生に一度きり。だから今を大切に。茶道から来た言葉です。',title:'寿命の暦',sAgeL:'今の年齢',sLifeL:'推定寿命',sLivedL:'生きてきた日',sLeftL:'残りの日',
 sample:'いま表示しているのは見本の値です。画面下の「設定」で生年月日と性別を入れてください。',
 gridH:'一生の升目',tabW:'週の升目',tabM:'月の升目',lgPast:'過ぎた',lgNow:'今',lgFut:'これから',lgMs:'節目',
 leadW:'一行が一年(52週)。塗られたマスが過ぎた時間、朱のマスが今です。マスを押すと、その頃の日付が出ます。',
@@ -243,7 +280,7 @@ sum:(d,sx,m)=>`${d}生・${sx}・${m}`,mRem:'平均余命から',mAvg:'平均寿
 tipW:(r,k,d)=>`${r}歳の第${k}週(${d}〜)`,tipM:(a,m,d)=>`${a}歳の${m}か月目(${d.getFullYear()}年${d.getMonth()+1}月)`,
 gridAge:r=>r+'歳',loc:'ja-JP'
 },en:{
-sealTip:'Ichigo ichie (一期一会): this moment comes only once in a lifetime, so cherish it. A phrase from the Japanese tea ceremony.',title:'Life Calendar',sAgeL:'Current age',sLifeL:'Life expectancy',sLivedL:'Days lived',sLeftL:'Days left',
+nextH:'Coming up',nextNone:'Add yearly dates in Counts or future milestones, and they will appear here.',until:(n,d)=>n,inDays:d=>d===0?'Today':`${d}`,dayU:d=>d===0?'':(d===1?' day':' days'),dyH:'Today in one line',dyPh:'A line about today',dySave:'Save',dyLog:'Past lines',dyLead:(d,n)=>`${d} · ${n} days so far`,dySaved:'Saved. The day is marked on the grid.',dyNone:'Nothing yet',bkSum:'Backup (save and restore)',bkLead:'Save your settings, counts, milestones and daily lines into one file. When you change phones or reinstall, load the file to get everything back.',bkSave:'Save to a file',bkCopy:'Copy as text',bkLoad:'Load a file',bkPasteL:'Or paste copied text to restore',bkPaste:'Restore from pasted text',bkYes:'Overwrite',bkNo:'Cancel',bkSaved:'Saved. Check your Downloads folder. If nothing was saved, use Copy as text.',bkCopied:'Copied. Paste it into a note or email to keep it.',bkCopyFail:'Could not copy. Long-press the text below to copy it.',bkBad:'Could not load. Please check it is a Life Calendar backup.',bkAsk:(d,n)=>`Backup from ${d} (${n} daily lines). Overwrite what is here now?`,bkDone:'Restored.',lgDy:'Has a line',sealTip:'Ichigo ichie (一期一会): this moment comes only once in a lifetime, so cherish it. A phrase from the Japanese tea ceremony.',title:'Life Calendar',sAgeL:'Current age',sLifeL:'Life expectancy',sLivedL:'Days lived',sLeftL:'Days left',
 sample:'These are sample values. Enter your birth date and sex under Settings at the bottom of the screen.',
 gridH:'Your life in boxes',tabW:'Weeks',tabM:'Months',lgPast:'Past',lgNow:'Now',lgFut:'Ahead',lgMs:'Milestone',
 leadW:'Each row is one year (52 weeks). Filled boxes are time already lived; the vermilion box is now. Tap a box to see its date.',
@@ -272,15 +309,17 @@ const DEF=()=>[{id:'a',k:'正',t:'お正月',f:'date',md:'1-1'},{id:'b',k:'桜',
   {id:'c',k:'夏',t:'夏',f:'date',md:'8-1'},{id:'d',k:'紅',t:'紅葉の秋',f:'date',md:'11-15'},
   {id:'e',k:'誕',t:'誕生日',f:'date',md:'bday'},{id:'f',k:'週',t:'週末',f:'w',n:1},
   {id:'g',k:'月',t:'満月',f:'y',n:12.37},{id:'h',k:'食',t:'ごはん(1日3食)',f:'d',n:3,u:'食'}];
-let st={birth:'',sex:'m',mode:'rem',own:90,ms:[],items:DEF(),lang:''}, view='w', sample=false;
+let st={birth:'',sex:'m',mode:'rem',own:90,ms:[],items:DEF(),lang:'',dy:{}}, view='w', sample=false;
 try{const s=JSON.parse(localStorage.getItem('jumyo')||'null');if(s)st=Object.assign(st,s)}catch(e){}
 if(!Array.isArray(st.items))st.items=DEF();
+if(!st.dy||typeof st.dy!=='object')st.dy={};
 if(!st.birth){st.birth='1970-05-05';sample=true}
 {let l0='';try{l0=localStorage.getItem('jumyoLang')||''}catch(e){}if(T[l0])st.lang=l0;if(!T[st.lang])st.lang='ja';}
 const L_=()=>T[st.lang];
 const t=k=>L_()[k];
 const save=()=>{try{localStorage.setItem('jumyo',JSON.stringify(st))}catch(e){}};
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const fmt=d=>st.lang==='ja'?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`:d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
 const n=x=>Math.max(0,Math.floor(x)).toLocaleString(t('loc'));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -320,6 +359,7 @@ function render(){
     return `<li><span class="d">${esc(fmt(pd(m.d)))}</span><span>${esc(m.t)} <span class="age">${esc(t('msAge')(a))}</span></span><button class="x" data-id="${esc(m.id)}" aria-label="×">×</button></li>`}).join('')
     :`<li class="empty" style="border:0">${esc(t('noMs'))}</li>`;
   $('setSum').textContent=t('sum')(fmt(c.b),t(st.sex==='m'?'male':'female'),st.mode==='own'?t('mOwn')(st.own):t(st.mode==='rem'?'mRem':'mAvg'));
+  renderHome(c);
   applyLang();
   $('birth').value=st.birth;$('mode').value=st.mode;$('own').value=st.own;$('ownWrap').hidden=st.mode!=='own';
   document.querySelectorAll('#sex .btn').forEach(x=>x.classList.toggle('on',x.dataset.s===st.sex));
@@ -335,6 +375,38 @@ document.querySelectorAll('#lang .btn').forEach(b=>b.addEventListener('click',()
 const sealT=o=>{$('sealTip').hidden=!o;$('seal').setAttribute('aria-expanded',o)};
 $('seal').addEventListener('click',e=>{e.stopPropagation();sealT($('sealTip').hidden)});
 document.addEventListener('click',e=>{if(!e.target.closest('#sealTip'))sealT(false)});
+function renderHome(c){
+  const today=new Date(c.now.getFullYear(),c.now.getMonth(),c.now.getDate()),IT=t('items'),ev=[];
+  const nextMD=(m,d)=>{let x=new Date(today.getFullYear(),m-1,d);if(x<today)x=new Date(today.getFullYear()+1,m-1,d);return x};
+  st.items.forEach(i=>{if(i.f!=='date')return;const[m,d]=i.md==='bday'?[c.b.getMonth()+1,c.b.getDate()]:i.md.split('-').map(Number);const dd=IT[i.id];ev.push({n:dd?dd[1]:i.t,d:nextMD(m,d)})});
+  st.ms.forEach(m=>{const d=pd(m.d);if(d>=today)ev.push({n:m.t,d})});
+  ev.forEach(e=>e.k=Math.round((e.d-today)/DAY));ev.sort((a,b)=>a.k-b.k);
+  $('next').innerHTML=ev.length?ev.slice(0,3).map(e=>`<li><span>${esc(t('until')(e.n))}</span><b>${esc(t('inDays')(e.k))}<small>${esc(t('dayU')(e.k))}</small></b></li>`).join(''):`<li><span>${esc(t('nextNone'))}</span></li>`;
+  const key=ymd(today),ta=$('dyText');
+  if(document.activeElement!==ta&&ta.dataset.k!==key){ta.value=st.dy[key]||'';ta.dataset.k=key}
+  $('dyCnt').textContent=ta.value.length+'/140';
+  const keys=Object.keys(st.dy).filter(k=>st.dy[k]).sort().reverse();
+  $('dyLead').textContent=t('dyLead')(fmt(today),keys.length);
+  $('dyList').innerHTML=keys.length?keys.slice(0,60).map(k=>`<li><span>${esc(fmt(pd(k)))}</span>${esc(st.dy[k])}</li>`).join(''):`<li>${esc(t('dyNone'))}</li>`;
+}
+$('dyText').addEventListener('input',e=>{$('dyCnt').textContent=e.target.value.length+'/140';$('dySaved').textContent=''});
+$('dyForm').addEventListener('submit',e=>{e.preventDefault();const key=ymd(new Date()),v=$('dyText').value.trim();
+  if(v)st.dy[key]=v;else delete st.dy[key];$('dyText').dataset.k=key;if(!sample)save();render();$('dySaved').textContent=t('dySaved')});
+// ---- バックアップ
+const bkData=()=>JSON.stringify({app:'jumyo-koyomi',v:1,saved:new Date().toISOString(),data:st},null,1);
+const bkMsg=m=>{$('bkMsg').textContent=m};
+$('bkSave').addEventListener('click',()=>{try{const b=new Blob([bkData()],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=`jumyo-koyomi-backup-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);bkMsg(t('bkSaved'))}catch(e){bkMsg(t('bkCopyFail'));$('bkText').value=bkData()}});
+$('bkCopy').addEventListener('click',()=>{const txt=bkData();try{navigator.clipboard.writeText(txt).then(()=>bkMsg(t('bkCopied')),()=>{$('bkText').value=txt;bkMsg(t('bkCopyFail'))})}catch(e){$('bkText').value=txt;bkMsg(t('bkCopyFail'))}});
+let bkPending=null;
+const bkTry=txt=>{try{const o=JSON.parse(txt);if(!o||o.app!=='jumyo-koyomi'||!o.data||!o.data.birth)throw 0;bkPending=o.data;
+  const sv=o.saved?new Date(o.saved):null;$('bkAskT').textContent=t('bkAsk')(sv&&!isNaN(sv)?fmt(sv):'?',Object.keys(o.data.dy||{}).length);$('bkAsk').hidden=false;bkMsg('')}catch(e){bkPending=null;$('bkAsk').hidden=true;bkMsg(t('bkBad'))}};
+$('bkFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>bkTry(String(r.result));r.readAsText(f);e.target.value=''});
+$('bkPaste').addEventListener('click',()=>bkTry($('bkText').value));
+$('bkNo').addEventListener('click',()=>{bkPending=null;$('bkAsk').hidden=true});
+$('bkYes').addEventListener('click',()=>{if(!bkPending)return;st=Object.assign({birth:'',sex:'m',mode:'rem',own:90,ms:[],items:DEF(),lang:'ja',dy:{}},bkPending);
+  if(!Array.isArray(st.items))st.items=DEF();if(!Array.isArray(st.ms))st.ms=[];if(!st.dy||typeof st.dy!=='object')st.dy={};if(!T[st.lang])st.lang='ja';
+  sample=false;save();try{localStorage.setItem('jumyoLang',st.lang)}catch(e){}bkPending=null;$('bkAsk').hidden=true;$('bkText').value='';$('dyText').dataset.k='';render();bkMsg(t('bkDone'))});
 // 升目の各マスの開始日
 // 週:1行=1年(52マス) / 月:1行=5年(60マス)
 const cellStart=(b,r,k)=>view==='w'?new Date(b.getFullYear()+r,b.getMonth(),b.getDate()+k*7):new Date(b.getFullYear(),b.getMonth()+r*60+k,b.getDate());
@@ -349,6 +421,8 @@ function draw(){
   const cs=getComputedStyle(document.body),col=v=>cs.getPropertyValue(v).trim();
   const ink=col('--ink'),shu=col('--shu'),line=col('--line'),sub=col('--sub');
   const msD=st.ms.map(m=>pd(m.d));
+  const dyT=Object.keys(st.dy).filter(k=>st.dy[k]).map(k=>pd(k).getTime()).sort((a,b)=>a-b),bg=col('--bg');
+  const hasDy=(s,e)=>{let lo=0,hi=dyT.length;const a=s.getTime();while(lo<hi){const m=(lo+hi)>>1;if(dyT[m]<a)lo=m+1;else hi=m}return lo<dyT.length&&dyT[lo]<e.getTime()};
   g.font=`${W<520?10:11}px "Zen Kaku Gothic New",sans-serif`;g.textBaseline='middle';
   for(let r=0;r<rows;r++){
     if((r*ypr)%10===0){g.fillStyle=sub;g.fillText(t('gridAge')(r*ypr),0,r*cell+cell/2+2)}
@@ -358,6 +432,7 @@ function draw(){
       if(e<=c.now){g.fillStyle=ink;g.fillRect(x,y,w,w)}
       else if(s<=c.now){g.fillStyle=shu;g.fillRect(x-.5,y-.5,w+1,w+1)}
       else{g.strokeStyle=line;g.lineWidth=1;g.strokeRect(x+.5,y+.5,Math.max(0,w-1),Math.max(0,w-1))}
+      if(dyT.length&&hasDy(s,e)){g.fillStyle=bg;g.beginPath();g.arc(x+w/2,y+w/2,Math.max(w*.22,1.2),0,7);g.fill()}
       if(msD.some(d=>d>=s&&d<e)){g.strokeStyle=shu;g.lineWidth=2;g.beginPath();g.arc(x+w/2,y+w/2,Math.max(w*.9,4),0,7);g.stroke()}
     }
   }
@@ -368,7 +443,8 @@ $('cv').addEventListener('click',ev=>{if(!geo)return;const R=ev.target.getBoundi
   const k=Math.floor((ev.clientX-R.left-geo.lab)/geo.cell),r=Math.floor((ev.clientY-R.top-2)/geo.cell);
   if(k<0||k>=geo.cols||r<0||r>=geo.rows){$('tip').textContent='';return}
   const s=cellStart(geo.b,r,k);if(s>=geo.end){$('tip').textContent='';return}
-  const hit=st.ms.filter(m=>{const d=pd(m.d);return d>=s&&d<cellEnd(geo.b,r,k)}).map(m=>'・'+m.t).join('');
+  const ce=cellEnd(geo.b,r,k);let hit=st.ms.filter(m=>{const d=pd(m.d);return d>=s&&d<ce}).map(m=>'・'+m.t).join('');
+  const dl=Object.keys(st.dy).filter(x=>{const d=pd(x);return st.dy[x]&&d>=s&&d<ce}).sort();if(dl.length)hit+=' / '+dl.slice(0,3).map(x=>st.dy[x]).join(' / ')+(dl.length>3?' …':'');
   const mi=r*60+k;
   $('tip').textContent=(view==='w'?t('tipW')(r,k+1,st.lang==='ja'?fmt(s):s):t('tipM')(Math.floor(mi/12),mi%12+1,s))+hit});
 document.querySelectorAll('.tabs .btn').forEach(bt=>bt.addEventListener('click',()=>{view=bt.dataset.v;
