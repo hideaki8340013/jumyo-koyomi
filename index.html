@@ -21,7 +21,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#efe8db,#1c1a17);--paper:light-dark(#f6f1e7,#25221e);--ink:light-dark(#27231e,#ebe3d3);
 --sub:light-dark(#6e6557,#a99f8e);--line:light-dark(#d2c8b6,#433d35);--shu:light-dark(#b23f2a,#d8664c);
---s1:light-dark(#86b3a2,#8fbfad);--s2:light-dark(#dc7559,#e5866a);--s3:light-dark(#d9c9a3,#cdbd96);--s4:light-dark(#8c8073,#968a7c)}
+--s1:light-dark(#86b3a2,#8fbfad);--s2:light-dark(#dc7559,#e5866a);--s3:light-dark(#d9c9a3,#cdbd96);--s4:light-dark(#8c8073,#968a7c);--ai:light-dark(#3b6e8f,#79a7c4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
@@ -120,7 +120,7 @@ h1{font-size:clamp(32px,6vw,48px)}
   <p class="lead" id="calLead">一行が一年。塗られたマスが過ぎた時間、朱のマスが今です。マスを押すと、その頃の日付が出ます。</p>
   <div class="tabs"><button class="btn on" data-v="w" data-t="tabW">週の升目</button><button class="btn" data-v="m" data-t="tabM">月の升目</button></div>
   <div class="fig"><canvas id="cv"></canvas></div>
-  <div class="legend"><span><i style="background:var(--ink)"></i><span data-t="lgPast">過ぎた</span></span><span><i style="background:var(--shu);border-color:var(--shu)"></i><span data-t="lgNow">今</span></span><span><i></i><span data-t="lgFut">これから</span></span><span><i style="border-radius:50%;border:2px solid var(--shu)"></i><span data-t="lgMs">節目</span></span><span><i style="background:var(--ink);box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 6px var(--bg)"></i><span data-t="lgDy">一行あり</span></span></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i><span data-t="lgPast">過ぎた</span></span><span><i style="background:var(--shu);border-color:var(--shu)"></i><span data-t="lgNow">今</span></span><span><i></i><span data-t="lgFut">これから</span></span><span><i style="border-radius:50%;border:2px solid var(--shu)"></i><span data-t="lgMs">節目</span></span><span><i style="background:var(--ai);border-color:var(--ai)"></i><span data-t="lgDy">一行あり</span></span></div>
   <div class="tip" id="tip"></div>
 </div></section>
 
@@ -418,10 +418,11 @@ function draw(){
   const cell=(W-lab)/cols,gap=cell>7?1.5:1,H=Math.ceil(rows*cell+4);
   const dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  const cs=getComputedStyle(document.body),col=v=>cs.getPropertyValue(v).trim();
+  let pr=document.getElementById('colProbe');if(!pr){pr=document.createElement('span');pr.id='colProbe';pr.style.display='none';document.body.appendChild(pr)}
+  const col=v=>{pr.style.color=`var(${v})`;return getComputedStyle(pr).color};
   const ink=col('--ink'),shu=col('--shu'),line=col('--line'),sub=col('--sub');
   const msD=st.ms.map(m=>pd(m.d));
-  const dyT=Object.keys(st.dy).filter(k=>st.dy[k]).map(k=>pd(k).getTime()).sort((a,b)=>a-b),bg=col('--bg');
+  const dyT=Object.keys(st.dy).filter(k=>st.dy[k]).map(k=>pd(k).getTime()).sort((a,b)=>a-b),bg=col('--bg'),ai=col('--ai');
   const hasDy=(s,e)=>{let lo=0,hi=dyT.length;const a=s.getTime();while(lo<hi){const m=(lo+hi)>>1;if(dyT[m]<a)lo=m+1;else hi=m}return lo<dyT.length&&dyT[lo]<e.getTime()};
   g.font=`${W<520?10:11}px "Zen Kaku Gothic New",sans-serif`;g.textBaseline='middle';
   for(let r=0;r<rows;r++){
@@ -429,10 +430,11 @@ function draw(){
     for(let k=0;k<cols;k++){
       const s=cellStart(c.b,r,k),e=cellEnd(c.b,r,k);if(s>=c.end)continue;
       const x=lab+k*cell,y=r*cell+2,w=cell-gap;
-      if(e<=c.now){g.fillStyle=ink;g.fillRect(x,y,w,w)}
+      const dy=dyT.length&&hasDy(s,e);
+      if(e<=c.now){g.fillStyle=dy?ai:ink;g.fillRect(x,y,w,w)}
       else if(s<=c.now){g.fillStyle=shu;g.fillRect(x-.5,y-.5,w+1,w+1)}
       else{g.strokeStyle=line;g.lineWidth=1;g.strokeRect(x+.5,y+.5,Math.max(0,w-1),Math.max(0,w-1))}
-      if(dyT.length&&hasDy(s,e)){g.fillStyle=bg;g.beginPath();g.arc(x+w/2,y+w/2,Math.max(w*.22,1.2),0,7);g.fill()}
+      if(dy&&e>c.now&&s<=c.now){g.fillStyle=bg;g.beginPath();g.arc(x+w/2,y+w/2,Math.max(w*.3,2),0,7);g.fill()}
       if(msD.some(d=>d>=s&&d<e)){g.strokeStyle=shu;g.lineWidth=2;g.beginPath();g.arc(x+w/2,y+w/2,Math.max(w*.9,4),0,7);g.stroke()}
     }
   }
